@@ -1,0 +1,70 @@
+name: Sync IP files from R2
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-r2-to-github
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Download IP files from R2
+        env:
+          R2_BASE_URL: ${{ vars.R2_BASE_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          base="${R2_BASE_URL:-}"
+          if [ -z "$base" ]; then
+            echo "R2_BASE_URL is not configured"
+            exit 1
+          fi
+
+          base="${base%/}"
+          cache_bust="$(date +%s)"
+
+          for file in nospeed.txt goodip.txt goodips.txt; do
+            echo "Downloading $file"
+
+            curl --fail --location \
+              --retry 3 \
+              --retry-all-errors \
+              --retry-delay 5 \
+              --connect-timeout 20 \
+              "$base/$file?ts=$cache_bust" \
+              --output "$file.download"
+
+            test -s "$file.download"
+            mv "$file.download" "$file"
+          done
+
+      - name: Commit and push changes
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add nospeed.txt goodip.txt goodips.txt
+
+          if git diff --cached --quiet; then
+            echo "No file changes"
+            exit 0
+          fi
+
+          git commit -m "Sync IP files from R2"
+          git push origin HEAD:main
