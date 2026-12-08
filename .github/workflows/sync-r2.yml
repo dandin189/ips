@@ -38,7 +38,7 @@ jobs:
           base="${base%/}"
           cache_bust="$(date +%s)"
 
-          for file in nospeed.txt goodip.txt goodips.txt; do
+          for file in nospeed.txt dxip.txt dxips.txt ydip.txt ydips.txt; do
             echo "Downloading $file"
 
             curl --fail --location \
@@ -59,7 +59,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add nospeed.txt goodip.txt goodips.txt
+          git add nospeed.txt dxip.txt dxips.txt ydip.txt ydips.txt
 
           if git diff --cached --quiet; then
             echo "No file changes"
