@@ -67,8 +67,9 @@ jobs:
             fi
 
             if [ ! -s "$file.download" ]; then
-              echo "Downloaded $file is empty"
-              exit 1
+              echo "Skip empty $file (no preferred IP this round), keep previous content"
+              rm -f "$file.download"
+              continue
             fi
 
             mv "$file.download" "$file"
